@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>JARVIS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#121218;--p:#1d1d27;--g:rgba(255,255,255,.06);--bd:rgba(190,175,255,.22);--tx:#eceaf6;--mu:#8e8ba8;--a:#8b5cf6;--a2:#8fd3ff;--r:14px;font-family:system-ui,sans-serif}
+[data-theme=spider]{--bg:#07080d;--p:#12111a;--g:rgba(220,30,60,.08);--bd:rgba(60,120,255,.35);--a:#e11d48;--a2:#3b82f6;--r:4px}
+[data-theme=stark]{--bg:#0a0a0a;--p:#17120f;--g:rgba(212,160,60,.07);--bd:rgba(212,160,60,.4);--a:#b91c1c;--a2:#22d3ee;--tx:#f5e9cf;--mu:#a0916f;--r:2px}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}
+[data-theme=spider] body,[data-theme=spider]{background-image:repeating-conic-gradient(from 0deg at 50% 0,transparent 0 9deg,rgba(59,130,246,.05) 9deg 10deg)}
+[data-theme=stark] .card{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bd)}
+header b{flex:1;letter-spacing:.12em;color:var(--a2)}
+select,input,textarea,button{font:inherit;color:var(--tx);background:var(--g);border:1px solid var(--bd);border-radius:var(--r);padding:9px 11px}
+button{background:linear-gradient(180deg,var(--a),color-mix(in srgb,var(--a) 60%,#000));border:0;box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.3);cursor:pointer;font-weight:600}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}button.s{background:var(--g);border:1px solid var(--bd);box-shadow:none}
+main{flex:1;overflow:auto;padding:12px;max-width:760px;width:100%;margin:auto}
+.card{background:var(--p);border:1px solid var(--bd);border-radius:var(--r);padding:12px;margin-bottom:10px;backdrop-filter:blur(8px);overflow-wrap:anywhere}
+.row{display:flex;gap:8px}.row>*:first-child{flex:1;min-width:0}
+nav{display:flex;border-top:1px solid var(--bd);background:var(--p)}nav button{flex:1;border-radius:0;background:none;box-shadow:none;color:var(--mu);padding:13px 4px}nav button.on{color:var(--a2);border-top:2px solid var(--a2)}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--a2)}.mu{color:var(--mu);font-size:13px}pre{white-space:pre-wrap;margin:6px 0 0;font:inherit}
+.f{color:#f87171}textarea{width:100%;min-height:80px}
+</style></head><body data-x><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let sb,cfg={};try{cfg=JSON.parse(localStorage.getItem("jv_cfg")||"{}")}catch(e){}
+let tab="chief",busy=false,user=null;
+document.documentElement.dataset.theme=localStorage.getItem("jv_theme")||"";
+const app=$("#app");app.style.cssText="display:flex;flex-direction:column;height:100%";
+function setup(msg=""){app.innerHTML=`<main><div class="card"><h2>JARVIS setup</h2><p class="mu">Supabase me Project Settings > API se copy karo</p><input id="u" placeholder="Project URL (https://xxxx.supabase.co)" style="width:100%;margin-bottom:8px"><input id="k" placeholder="anon public key" style="width:100%;margin-bottom:10px"><button id="sv" style="width:100%">Save and continue</button><p class="f">${esc(msg)}</p></div></main>`;
+ $("#sv").onclick=()=>{const u=$("#u").value.trim(),k=$("#k").value.trim();if(!/^https:\/\/.+\.supabase\.co\/?$/.test(u)||k.length<20)return setup("URL ya key galat lag rahi hai");try{localStorage.setItem("jv_cfg",JSON.stringify({u,k}))}catch(e){}cfg={u,k};boot()}}
+async function boot(){if(!window.supabase)return setup("Supabase library load nahi hui. Is file ko Chrome me kholo, Claude preview me nahi.");if(!cfg.u)return setup();sb=supabase.createClient(cfg.u,cfg.k);const{data}=await sb.auth.getSession();user=data.session?.user;user?shell():login()}
+function login(msg=""){app.innerHTML=`<main><div class="card"><h2>JARVIS</h2><p class="mu">Log in or create your account</p><input id="em" type="email" placeholder="Email" style="width:100%;margin-bottom:8px"><input id="pw" type="password" placeholder="Password (min 6)" style="width:100%;margin-bottom:10px"><div class="row"><button id="li">Log in</button><button class="s" id="su">Sign up</button></div><p class="f">${esc(msg)}</p></div></main>`;
+ const go=async f=>{const{error}=await sb.auth[f]({email:$("#em").value,password:$("#pw").value});error?login(error.message):boot()};$("#li").onclick=()=>go("signInWithPassword");$("#su").onclick=()=>go("signUp")}
+function shell(){app.innerHTML=`<header><b>JARVIS</b><select id="th"><option value="">Fusion</option><option value="spider">Web Mode</option><option value="stark">Stark</option></select><button class="s" id="lo">Log out</button></header><main id="m"></main><nav>${["chief","missions","memory","approvals"].map(t=>`<button data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</nav>`;
+ $("#th").value=document.documentElement.dataset.theme;$("#th").onchange=e=>{document.documentElement.dataset.theme=e.target.value;localStorage.setItem("jv_theme",e.target.value)};
+ $("#lo").onclick=async()=>{await sb.auth.signOut();boot()};document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;view()});view()}
+async function view(){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));await({chief,missions,memory,approvals})[tab]()}
+function chief(){$("#m").innerHTML=`<div class="card"><b>Chief</b><p class="mu">Give a goal. Chief plans it, assigns departments and reports back.</p><textarea id="ob" placeholder="e.g. Plan a launch week for my cosmetics shop in Agra"></textarea><button id="go" style="margin-top:8px;width:100%">${busy?"Working...":"Start mission"}</button><p id="er" class="f"></p></div>`;
+ $("#go").onclick=async()=>{const o=$("#ob").value.trim();if(!o||busy)return;busy=true;$("#go").textContent="Working... (up to a minute)";const{data,error}=await sb.functions.invoke("jarvis",{body:{action:"mission",objective:o}});busy=false;
+  if(error&&!data){$("#er").textContent=error.message;$("#go").textContent="Start mission";return}tab="missions";view()}}
+async function missions(){const{data:ms}=await sb.from("missions").select("*,tasks(*)").order("created_at",{ascending:false}).limit(20);
+ $("#m").innerHTML=(ms||[]).map(m=>`<div class="card"><span class="tag">${m.status}</span> <b>${esc(m.objective)}</b>${(m.tasks||[]).map(t=>`<details><summary>${esc(t.dept)}: ${esc(t.title)} <span class="mu">(${t.status})</span></summary><pre>${esc(t.output)}</pre></details>`).join("")}${m.report?`<hr style="border-color:var(--bd)"><b>Report</b><pre>${esc(m.report)}</pre>`:""}${m.error?`<p class="f">${esc(m.error)}</p>`:""}</div>`).join("")||'<p class="mu">No missions yet. Start one from Chief.</p>'}
+async function memory(q=""){let r=sb.from("memories").select("*").order("created_at",{ascending:false}).limit(50);if(q)r=r.ilike("content","%"+q+"%");const{data}=await r;
+ $("#m").innerHTML=`<div class="card"><select id="mc">${["project","decision","innovation","commitment","learning"].map(c=>`<option>${c}</option>`).join("")}</select><textarea id="mt" placeholder="Save something Jarvis should remember (no passwords or keys)" style="margin:8px 0"></textarea><button id="ms" style="width:100%">Save memory</button></div><input id="sq" placeholder="Search memory" value="${esc(q)}" style="width:100%;margin-bottom:10px">${(data||[]).map(x=>`<div class="card"><span class="tag">${x.category}</span><pre>${esc(x.content)}</pre><button class="s" data-d="${x.id}">Delete</button></div>`).join("")}`;
+ $("#ms").onclick=async()=>{const c=$("#mt").value.trim();if(!c)return;await sb.from("memories").insert({category:$("#mc").value,content:c});memory()};$("#sq").onchange=e=>memory(e.target.value);
+ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{await sb.from("memories").delete().eq("id",b.dataset.d);memory(q)})}
+async function approvals(){const{data}=await sb.from("approvals").select("*").order("created_at",{ascending:false}).limit(30);
+ $("#m").innerHTML=(data||[]).map(a=>`<div class="card"><span class="tag">${a.status}</span> <span class="mu">${a.kind}</span><pre>${esc(a.payload)}</pre>${a.status==="pending"?`<div class="row"><button data-a="${a.id}" data-y="1">Approve</button><button class="s" data-a="${a.id}">Reject</button></div>`:""}</div>`).join("")||'<p class="mu">Nothing waiting for approval.</p>';
+ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{await sb.functions.invoke("jarvis",{body:{action:"decide",id:b.dataset.a,approve:!!b.dataset.y}});approvals()})}
+boot();
+</script></body></html>
